@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && myRole() == 'superAdmin';
+    }
+
+    function isVendor() {
+      return isSignedIn() && myRole() == 'vendor';
+    }
+
+    function isRider() {
+      return isSignedIn() && myRole() == 'rider';
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isSuperAdmin();
+      allow create: if isOwner(uid) || isSuperAdmin();
+      allow update: if isSuperAdmin() ||
+                      (isOwner(uid) &&
+                       request.resource.data.role == resource.data.role &&
+                       request.resource.data.isActive == resource.data.isActive);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /shops/{shopId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isSuperAdmin();
+      allow update: if isSuperAdmin() ||
+                      (isVendor() && resource.data.vendorId == request.auth.uid);
+    }
+
+    match /shops/{shopId}/products/{productId} {
+      allow read: if true;
+      allow write: if isSuperAdmin() ||
+                     (isVendor() &&
+                      get(/databases/$(database)/documents/shops/$(shopId)).data.vendorId == request.auth.uid);
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow create: if isSignedIn() && request.resource.data.customerId == request.auth.uid;
+      allow read: if isSuperAdmin() ||
+                    (isSignedIn() &&
+                     (resource.data.customerId == request.auth.uid ||
+                      resource.data.vendorId == request.auth.uid ||
+                      resource.data.riderId == request.auth.uid));
+      allow update: if isSuperAdmin() ||
+                      (isSignedIn() &&
+                       (resource.data.vendorId == request.auth.uid ||
+                        resource.data.riderId == request.auth.uid ||
+                        resource.data.customerId == request.auth.uid));
+      allow delete: if isSuperAdmin();
+    }
+
+    match /complaints/{complaintId} {
+      allow create: if isSignedIn() && request.resource.data.raisedBy == request.auth.uid;
+      allow read: if isSuperAdmin() || (isSignedIn() && resource.data.raisedBy == request.auth.uid);
+      allow update, delete: if isSuperAdmin();
+    }
+
+    match /chats/{chatId} {
+      allow read, write: if isSignedIn() && request.auth.uid in resource.data.participantIds;
+      match /messages/{messageId} {
+        allow read, write: if isSignedIn();
+      }
+    }
+  }
+}

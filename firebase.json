@@ -1,0 +1,31 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "zen-mart-pro-28742",
+          "appId": "1:129717676189:android:16bb5eff4594a2dd818c74",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "zen-mart-pro-28742",
+          "configurations": {
+            "android": "1:129717676189:android:16bb5eff4594a2dd818c74",
+            "ios": "1:129717676189:ios:dad0b0efb3cbe1b2818c74",
+            "macos": "1:129717676189:ios:dad0b0efb3cbe1b2818c74",
+            "web": "1:129717676189:web:0632e93fef9b894e818c74",
+            "windows": "1:129717676189:web:afd60903362c6089818c74"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "database": "(default)",
+    "location": "nam5",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}
